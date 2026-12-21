@@ -1,7 +1,9 @@
 {
   lib,
   appimageTools,
+  curl,
   fetchurl,
+  glib-networking,
   makeDesktopItem,
   useX11 ? false,
 }:
@@ -19,9 +21,11 @@ let
   appimageContents = appimageTools.extractType2 {
     inherit pname version src;
     # AppRun otherwise hides the FHS environment's libraries from the app.
+    # GIO's libproxy needs CURL_OPENSSL_4, not the FHS default GnuTLS curl.
     postExtract = ''
       substituteInPlace "$out/AppRun" \
-        --replace-fail 'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib"' 'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib:/usr/lib64"'
+        --replace-fail 'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib"' \
+          'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib:${lib.getLib curl}/lib:/usr/lib64"'
     '';
   };
 
@@ -34,6 +38,8 @@ let
     categories = [ "Graphics" ];
     mimeTypes = [
       "model/stl"
+      "model/3mf"
+      "model/obj"
       "application/vnd.ms-3mfdocument"
       "application/prs.wavefront-obj"
       "application/x-amf"
@@ -45,10 +51,12 @@ appimageTools.wrapAppImage {
   inherit pname version;
   src = appimageContents;
 
-  # Work around fractional-scale rendering problems on affected desktops.
-  profile = lib.optionalString useX11 ''
-    export GDK_BACKEND=x11
+  # WebKit's network process needs a GIO TLS backend on both display backends.
+  profile = ''
+    export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
     export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+  '' + lib.optionalString useX11 ''
+    export GDK_BACKEND=x11
   '';
 
   # These are linked by the binary but not supplied by appimageTools' defaults.
@@ -63,7 +71,7 @@ appimageTools.wrapAppImage {
     install -Dm444 ${desktopItem}/share/applications/${pname}.desktop \
       $out/share/applications/${pname}.desktop
     install -Dm444 ${appimageContents}/.DirIcon \
-      $out/share/icons/hicolor/256x256/apps/${pname}.png
+      $out/share/icons/hicolor/192x192/apps/${pname}.png
   '';
 
   passthru = { inherit appimageContents; };

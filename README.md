@@ -55,7 +55,9 @@ The package metadata identifies the application as AGPL-3.0-only; see the [upstr
 
 The upstream x86-64 Linux AppImage runs in an FHS environment. Printer connectivity, GPU drivers, WebKit features and graphical operation depend on the host and have not been comprehensively tested. Only x86_64 Linux is provided. Download availability depends on upstream; the fixed hash protects integrity but does not guarantee availability.
 
-On systems with fractional-scaling problems under native Wayland, the package can be overridden with `useX11 = true`; this selects XWayland and the system CA bundle for Creality Print. XWayland and a working X display are required. For example, when using the flake package in NixOS:
+Both display modes include a GIO TLS backend for WebKit and use the system CA bundle. If sign-in works but LAN discovery does not, check the printer's IP address and the network interface used to reach it. The module does not change firewall rules or routing.
+
+On systems with fractional-scaling problems under native Wayland, the package can be overridden with `useX11 = true`. This requires a working X display (XWayland on Wayland desktops). For example, when using the flake package in NixOS:
 
 ```nix
 environment.systemPackages = [

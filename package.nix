@@ -5,12 +5,19 @@
   fetchurl,
   glib-networking,
   makeDesktopItem,
+  patchelf,
+  runCommandCC,
   useX11 ? false,
 }:
 
 let
   pname = "creality-print";
   version = "7.3.1";
+
+  mdns = runCommandCC "creality-print-mdns" { } ''
+    mkdir -p "$out/lib"
+    $CC -Wall -Wextra -O2 -fPIC -shared ${./mdns.c} -o "$out/lib/creality-mdns.so"
+  '';
 
   # Official stable release, not the newer upstream prerelease.
   src = fetchurl {
@@ -23,6 +30,9 @@ let
     # AppRun otherwise hides the FHS environment's libraries from the app.
     # GIO's libproxy needs CURL_OPENSSL_4, not the FHS default GnuTLS curl.
     postExtract = ''
+      # Only the main executable scans. Don't preload into WebKit or other children.
+      chmod u+w "$out/bin/CrealityPrint"
+      ${patchelf}/bin/patchelf --add-needed ${mdns}/lib/creality-mdns.so "$out/bin/CrealityPrint"
       substituteInPlace "$out/AppRun" \
         --replace-fail 'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib"' \
           'export LD_LIBRARY_PATH="$DIR/bin:$DIR/usr/lib:${lib.getLib curl}/lib:/usr/lib64"'

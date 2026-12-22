@@ -55,7 +55,9 @@ The package metadata identifies the application as AGPL-3.0-only; see the [upstr
 
 The upstream x86-64 Linux AppImage runs in an FHS environment. Printer connectivity, GPU drivers, WebKit features and graphical operation depend on the host and have not been comprehensively tested. Only x86_64 Linux is provided. Download availability depends on upstream; the fixed hash protects integrity but does not guarantee availability.
 
-Both display modes include a GIO TLS backend for WebKit and use the system CA bundle. If sign-in works but LAN discovery does not, check the printer's IP address and the network interface used to reach it. The module does not change firewall rules or routing.
+Both display modes include a GIO TLS backend for WebKit and use the system CA bundle.
+
+For LAN discovery, the package links `mdns.c` into Creality Print only. The upstream IPv4 scanner requests unicast replies to a multicast query from a random UDP port. Firewalls can drop these replies. The package uses each interface's address and standard mDNS port UDP 5353 during the scan, falling back to the original bind if the port is unavailable. It does not change firewall rules or routing. The LAN must allow mDNS. If a scan misses a printer, retry or add its current IP manually.
 
 On systems with fractional-scaling problems under native Wayland, the package can be overridden with `useX11 = true`. This requires a working X display (XWayland on Wayland desktops). For example, when using the flake package in NixOS:
 
